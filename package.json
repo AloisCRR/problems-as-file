@@ -1,8 +1,30 @@
 {
 	"name": "problems-as-file",
 	"displayName": "Problems as File",
-	"description": "Export the problems detected by VS Code in \"problems\" section to a file to reference it with AI assistants or just export it",
+	"description": "Easily export all workspace problems from the 'Problems' tab to a JSON or XML file. Perfect for sharing, analysis, or processing with external tools and AI assistants.",
 	"version": "0.0.1",
+	"publisher": "alois-crr",
+	"icon": "images/logo.png",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/AloisCRR/problems-as-file.git"
+	},
+	"homepage": "https://github.com/AloisCRR/problems-as-file",
+	"bugs": {
+		"url": "https://github.com/AloisCRR/problems-as-file/issues"
+	},
+	"keywords": [
+		"problems",
+		"errors",
+		"warnings",
+		"diagnostics",
+		"export",
+		"file",
+		"json",
+		"xml",
+		"share",
+		"assistant"
+	],
 	"engines": {
 		"vscode": "^1.104.0"
 	},
