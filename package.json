@@ -79,12 +79,23 @@
 		"watch:esbuild": "node esbuild.js --watch",
 		"watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
 		"package": "vsce package --no-dependencies",
+		"package:dev": "vsce package --no-dependencies --baseContentUrl http://localhost:8080",
 		"publish": "vsce publish --no-dependencies",
+		"publish:beta": "vsce publish --no-dependencies --baseContentUrl https://github.com/AloisCRR/problems-as-file/releases/download/beta/",
+		"version": "npm version",
+		"version:patch": "npm version patch && git push --follow-tags",
+		"version:minor": "npm version minor && git push --follow-tags",
+		"version:major": "npm version major && git push --follow-tags",
+		"release:patch": "pnpm run version:patch",
+		"release:minor": "pnpm run version:minor",
+		"release:major": "pnpm run version:major",
+		"clean": "rimraf dist out *.vsix",
 		"compile-tests": "tsc -p . --outDir out",
 		"watch-tests": "tsc -p . -w --outDir out",
 		"pretest": "pnpm run compile-tests && pnpm run compile && pnpm run lint",
 		"check-types": "tsc --noEmit",
 		"lint": "biome check src",
+		"lint:fix": "biome check src --apply",
 		"test": "vscode-test"
 	},
 	"devDependencies": {
@@ -96,6 +107,7 @@
 		"@vscode/test-electron": "^2.5.2",
 		"@vscode/vsce": "^3.6.2",
 		"npm-run-all": "^4.1.5",
+		"rimraf": "^5.0.5",
 		"typescript": "^5.9.2"
 	},
 	"dependencies": {

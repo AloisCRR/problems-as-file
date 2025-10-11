@@ -1,0 +1,130 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., 1.0.0)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Is this a prerelease?'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20.x'
+        
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v2
+      with:
+        version: latest
+        
+    - name: Get pnpm store directory
+      shell: bash
+      run: |
+        echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+        
+    - name: Setup pnpm cache
+      uses: actions/cache@v3
+      with:
+        path: ${{ env.STORE_PATH }}
+        key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-pnpm-store-
+          
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+      
+    - name: Run type check
+      run: pnpm run check-types
+      
+    - name: Run linting
+      run: pnpm run lint
+      
+    - name: Build extension
+      run: pnpm run build
+      
+    - name: Get version from tag or input
+      id: version
+      run: |
+        if [[ "${{ github.event_name }}" == "push" && "${{ github.ref_type }}" == "tag" ]]; then
+          VERSION=${GITHUB_REF#refs/tags/v}
+        else
+          VERSION="${{ github.event.inputs.version }}"
+        fi
+        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+        echo "version=$VERSION" >> $GITHUB_ENV
+        
+    - name: Update package.json version
+      run: npm version ${{ env.VERSION }} --no-git-tag-version
+      
+    - name: Package extension
+      run: pnpm run package
+      
+    - name: Get extension info
+      id: extension
+      run: |
+        NAME=$(node -p "require('./package.json').name")
+        VERSION=$(node -p "require('./package.json').version")
+        echo "NAME=$NAME" >> $GITHUB_OUTPUT
+        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+        echo "VSIX_FILE=${NAME}-${VERSION}.vsix" >> $GITHUB_OUTPUT
+        
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v1
+      with:
+        name: Release v${{ steps.extension.outputs.VERSION }}
+        body: |
+          ## Release v${{ steps.extension.outputs.VERSION }}
+          
+          ### Changes
+          <!-- Add your changes here -->
+          
+          ### Installation
+          
+          **VS Code Marketplace**
+          Install from the VS Code Marketplace: [Problems as File](https://marketplace.visualstudio.com/items?itemName=alois-crr.problems-as-file)
+          
+          **Manual Installation**
+          Download the VSIX file below and install it using the "Extensions: Install from VSIX..." command in VS Code.
+          
+          ### VSIX Package
+          Download: `${{ steps.extension.outputs.VSIX_FILE }}`
+        files: |
+          ${{ steps.extension.outputs.VSIX_FILE }}
+        draft: false
+        prerelease: ${{ github.event.inputs.prerelease || false }}
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        
+    - name: Publish to VS Code Marketplace
+      if: ${{ secrets.VSCE_PAT != '' }}
+      run: pnpm run publish --pat ${{ secrets.VSCE_PAT }}
+      
+    - name: Publish to Open VSX Registry
+      if: ${{ secrets.OPENVSX_PAT != '' }}
+      run: npx ovsx publish ${{ steps.extension.outputs.VSIX_FILE }} --pat ${{ secrets.OPENVSX_PAT }}
+      
+    - name: Upload VSIX as artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: ${{ steps.extension.outputs.VSIX_FILE }}
+        path: ${{ steps.extension.outputs.VSIX_FILE }}
+        retention-days: 365
