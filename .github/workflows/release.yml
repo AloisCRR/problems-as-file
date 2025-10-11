@@ -115,12 +115,16 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         
     - name: Publish to VS Code Marketplace
-      if: secrets.VSCE_PAT != ''
-      run: pnpm run publish --pat ${{ secrets.VSCE_PAT }}
+      env:
+        VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      if: env.VSCE_PAT != ''
+      run: pnpm run publish --pat $VSCE_PAT
       
     - name: Publish to Open VSX Registry
-      if: secrets.OPENVSX_PAT != ''
-      run: npx ovsx publish ${{ steps.extension.outputs.VSIX_FILE }} --pat ${{ secrets.OPENVSX_PAT }}
+      env:
+        OPENVSX_PAT: ${{ secrets.OPENVSX_PAT }}
+      if: env.OPENVSX_PAT != ''
+      run: npx ovsx publish ${{ steps.extension.outputs.VSIX_FILE }} --pat $env.OPENVSX_PAT
       
     - name: Upload VSIX as artifact
       uses: actions/upload-artifact@v4
