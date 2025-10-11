@@ -4,7 +4,6 @@
 
 # Build outputs
 out/**
-dist/**
 *.vsix
 
 # Dependencies
